@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0e1117">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://gitee.com; font-src 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<title>SilentLauncher</title>
+<style>
+  :root{--bg:#0e1117;--card:#171c26;--line:#242c3a;--fg:#e6edf3;--mut:#8b98a9;--acc:#4c8dff;--ok:#2ea043;--bad:#f85149}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,"PingFang SC","MIUI",sans-serif;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+  h1{font-size:20px;margin:18px 2px 4px;display:flex;align-items:center;gap:9px}
+  h1 .dot{width:9px;height:9px;border-radius:50%;background:var(--mut)}
+  h1 .dot.on{background:var(--ok);animation:p 2s infinite}
+  @keyframes p{0%{box-shadow:0 0 0 0 rgba(46,160,67,.5)}70%{box-shadow:0 0 0 10px rgba(46,160,67,0)}100%{box-shadow:0 0 0 0 rgba(46,160,67,0)}}
+  .sub{color:var(--mut);font-size:12px;margin-bottom:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+  .card h2{font-size:14px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between}
+  label{display:block;color:var(--mut);font-size:12px;margin:10px 0 4px}
+  input,select{width:100%;background:#0d121b;border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:11px 12px;font-size:14px;outline:none}
+  input:focus{border-color:var(--acc)}
+  input[type=password]{letter-spacing:1px}
+  button{width:100%;border:0;border-radius:11px;padding:13px;font-size:15px;font-weight:600;color:#fff;background:var(--acc);margin-top:12px;touch-action:manipulation}
+  button.ghost{background:#212a3a;color:var(--fg)}
+  button.warn{background:#3a2326;color:#ffb4ae}
+  button.small{padding:9px;font-size:13px;margin-top:0}
+  button:active{opacity:.7}
+  button:disabled{opacity:.5}
+  .btns{display:flex;gap:10px}.btns button{margin-top:12px}
+  .applist{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+  .app{display:flex;align-items:center;gap:10px;background:#0d121b;border:1px solid var(--line);border-radius:11px;padding:12px}
+  .app.sel{border-color:var(--acc);background:#131d2e}
+  .app .ico{width:34px;height:34px;border-radius:8px;background:#1c2636;display:flex;align-items:center;justify-content:center;font-size:17px;flex:0 0 auto}
+  .app .meta{flex:1;min-width:0}
+  .app .meta b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .app .meta span{font-size:11px;color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .app .go{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:8px 14px;font-size:13px;font-weight:600;flex:0 0 auto;width:auto;margin-top:0;white-space:nowrap}
+  .log{margin-top:12px;font:12px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--mut);white-space:pre-wrap;word-break:break-all;max-height:150px;overflow:auto}
+  details summary{cursor:pointer;color:var(--mut);font-size:13px;padding:6px 0}
+  .hint{font-size:11px;color:var(--mut);margin-top:6px}
+  .empty{color:var(--mut);font-size:13px;text-align:center;padding:18px 6px}
+</style>
+</head>
+<body>
+
+<h1><span class="dot" id="dot"></span>SilentLauncher</h1>
+<div class="sub">跨网络 · 静默启动 · HMAC 签名保护</div>
+
+<div class="card">
+  <h2>电脑上的软件
+    <span style="display:flex;gap:8px">
+      <button id="btnScan" class="small" style="width:auto">🔍 探测软件</button>
+      <button id="btnRefresh" class="ghost small" style="width:auto">🔄 白名单</button>
+    </span>
+  </h2>
+  <div id="applist" class="applist"><div class="empty">点「探测软件」让电脑扫描已安装的软件并列出。</div></div>
+</div>
+
+<div class="card">
+  <label>选中的程序路径（点上方程序会自动填入）</label>
+  <input id="path" placeholder="C:\Program Files\App\app.exe" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="btns">
+    <button id="btnProbe" class="ghost">🔍 探测</button>
+    <button id="btnStart">▶ 静默启动</button>
+  </div>
+  <div class="log" id="log">就绪。</div>
+</div>
+
+<div class="card">
+  <details id="cfgDetails">
+    <summary id="cfgSummary">⚙️ 配置（点击展开）</summary>
+    <label>Gitee 用户名</label><input id="guser" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label>仓库名</label><input id="repo" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label>分支</label><input id="branch" value="master" autocomplete="off">
+    <label>Gitee 私人令牌</label><input id="token" type="password" autocomplete="off" spellcheck="false">
+    <label>配对密钥 PAIR_SECRET</label><input id="secret" type="password" autocomplete="off" spellcheck="false">
+    <button id="saveCfg" class="ghost">保存配置</button>
+    <button id="clearCfg" class="warn">清除本机配置</button>
+    <div class="hint">配置只存在本手机浏览器内，不上传。令牌与密钥请妥善保管。</div>
+  </details>
+</div>
+
+<div class="card">
+  <details>
+    <summary>使用说明</summary>
+    <div class="hint">
+      1. Chrome/小米浏览器打开本页 → 菜单 → “添加到主屏幕”，全屏当 App 用。<br>
+      2. 展开“配置”填 Gitee 用户名、仓库名、令牌、配对密钥并保存。<br>
+      3. 点「🔍 探测软件」→ 电脑扫描已安装软件并列在上方；「🔄 白名单」只看允许启动的程序。<br>
+      4. 点选一个程序（或点它右侧“启动”）即可启动；启动前电脑会校验文件哈希，防篡改。<br>
+      5. 危险系统程序（cmd/PowerShell 等）已内置黑名单，扫描不会列出。<br>
+      6. 每条指令都用 HMAC-SHA256 签名，旧指令无法重放。
+    </div>
+  </details>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
