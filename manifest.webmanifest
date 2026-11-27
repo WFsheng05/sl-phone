@@ -1,0 +1,9 @@
+{
+  "name": "SilentLauncher",
+  "short_name": "启动器",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0e1117",
+  "theme_color": "#0e1117",
+  "description": "跨网络静默启动电脑软件"
+}
